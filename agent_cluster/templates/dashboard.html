@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Autonomous Control Room</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --panel: #111826;
+      --panel-alt: #0f141f;
+      --accent: #20c997;
+      --accent-dark: #0d6b4f;
+      --warn: #f4b942;
+      --danger: #ff6b6b;
+      --muted: #9aa4b2;
+      --text: #e8edf2;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "IBM Plex Sans", sans-serif;
+      color: var(--text);
+      background: radial-gradient(circle at top, #152133, #0b0f14 55%);
+      min-height: 100vh;
+    }
+
+    .frame {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 24px;
+      padding: 32px;
+    }
+
+    header {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    header h1 {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 28px;
+      margin: 0;
+      letter-spacing: 0.5px;
+    }
+
+    header .status {
+      background: linear-gradient(120deg, var(--accent), #1b9aa8);
+      color: #04110b;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .panel {
+      background: linear-gradient(145deg, rgba(18, 28, 42, 0.9), rgba(12, 16, 26, 0.95));
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35);
+    }
+
+    .panel h2 {
+      font-family: "Space Grotesk", sans-serif;
+      margin-top: 0;
+    }
+
+    .code-diff {
+      font-family: "IBM Plex Mono", monospace;
+      background: var(--panel-alt);
+      border-radius: 16px;
+      padding: 16px;
+      height: 420px;
+      overflow: auto;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .code-diff .add {
+      color: #7df7c1;
+    }
+
+    .code-diff .remove {
+      color: #ff9e9e;
+    }
+
+    .meter {
+      display: grid;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .meter-bar {
+      position: relative;
+      height: 12px;
+      border-radius: 999px;
+      background: #1b2536;
+      overflow: hidden;
+    }
+
+    .meter-bar::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 68%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--warn), var(--danger));
+    }
+
+    .meter-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .meta {
+      display: grid;
+      gap: 10px;
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .actions button {
+      border: none;
+      border-radius: 12px;
+      padding: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .approve {
+      background: var(--accent);
+      color: #04110b;
+      box-shadow: 0 12px 24px rgba(32, 201, 151, 0.35);
+    }
+
+    .reject {
+      background: #2a3446;
+      color: var(--text);
+    }
+
+    .actions button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 30px rgba(0, 0, 0, 0.4);
+    }
+
+    .pending-list {
+      display: grid;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .pending-item {
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 12px;
+      background: rgba(10, 14, 22, 0.6);
+    }
+
+    .pending-item h3 {
+      margin: 0 0 6px;
+      font-size: 14px;
+    }
+
+    .pending-meta {
+      font-size: 12px;
+      color: var(--muted);
+      display: grid;
+      gap: 4px;
+      margin-bottom: 10px;
+    }
+
+    .pending-item pre {
+      white-space: pre-wrap;
+      word-break: break-word;
+      background: #0d131f;
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 12px;
+      margin: 0 0 10px;
+      max-height: 140px;
+      overflow: auto;
+    }
+
+    @media (max-width: 980px) {
+      .frame {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <header>
+      <h1>Autonomous Self-Healing Control Room</h1>
+      <div class="status">Awaiting Approval</div>
+    </header>
+
+    <section class="panel">
+      <h2>Code Diff</h2>
+      <div class="code-diff">
+        <div class="add">+ boto3.client("glue").start_job_run(JobName="daily-etl")</div>
+        <div class="add">+ boto3.client("s3").put_object(Bucket="audit-bucket", Key="recovery.log", Body=payload)</div>
+        <div class="remove">- boto3.client("glue").delete_job(JobName="legacy-job")</div>
+        <div>  # Remediation logic generated by Engineer node</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Risk Meter</h2>
+      <div class="meter">
+        <div class="meter-bar"></div>
+        <div class="meter-labels">
+          <span>Low</span>
+          <span>Medium</span>
+          <span>High</span>
+        </div>
+      </div>
+      <div class="meta">
+        <div>Estimated Cost: $4.85</div>
+        <div>Guardrail Flags: Scaling Action, Token Threshold</div>
+        <div>Last Run: 2026-05-05 14:32 UTC</div>
+      </div>
+
+      <h2>Pending Actions</h2>
+      <div class="pending-list">
+        {% for action in actions %}
+        <div class="pending-item">
+          <h3>Thread {{ action.thread_id }}</h3>
+          <div class="pending-meta">
+            <span>Status: {{ action.status }}</span>
+            <span>Estimated Cost: ${{ action.estimated_cost }}</span>
+          </div>
+          <pre>{{ action.suggested_fix|default:"No suggested fix yet." }}</pre>
+          <div class="actions">
+            <form method="post" action="/api/approve/{{ action.thread_id }}/">
+              <button class="approve" type="submit">Approve Fix</button>
+            </form>
+            <form method="post" action="/api/reject/{{ action.thread_id }}/">
+              <button class="reject" type="submit">Reject</button>
+            </form>
+          </div>
+        </div>
+        {% empty %}
+        <div class="pending-item">
+          <h3>No pending actions</h3>
+          <div class="pending-meta">Start a workflow to generate a fix proposal.</div>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+</body>
+</html>
